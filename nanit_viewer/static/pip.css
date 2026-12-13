@@ -1,0 +1,16 @@
+:root { color-scheme: dark; background: black; }
+body { margin: 0; display: grid; place-items: center; height: 100dvh; overflow: hidden; }
+main { width: min(100vw, 100dvh * 16 / 9); aspect-ratio: 16/9; overflow: hidden; touch-action: none; }
+video { width: 100%; height: 100%; display: block; transform-origin: top left; object-fit: cover; }
+main.zoomed { cursor: grab; }
+main.zoomed:active { cursor: grabbing; }
+section {
+  position: absolute; bottom: 10px; display: flex; align-items: center; gap: 5px;
+  background: rgb(0 0 0 / 70%); border-radius: 22px; padding: 5px 10px;
+  width: min(300px, 90vw); box-sizing: border-box; opacity: 0; transition: opacity .15s;
+}
+body:hover section, section:focus-within { opacity: 1; }
+input { min-width: 0; flex: 1; accent-color: white; }
+button { cursor: pointer; background: none; color: white; border: none; font: 600 13px system-ui; min-height: 28px; }
+button:disabled { opacity: .45; cursor: default; }
+#reset { font-variant-numeric: tabular-nums; }

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Your Nanit camera, in a private viewer on your Mac.">
+<title>Nanit</title><link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/style.css"><script defer src="/static/hls.min.js"></script><script defer src="/static/app.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#view-title">Skip to live view</a>
+<header class="browser-bar"><span class="app-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="14" height="12" rx="4"/><path d="m17 10 4-2v8l-4-2"/></svg></span><span>Nanit</span><span class="browser-subtitle">Your camera, on your Mac.</span></header>
+<main>
+<aside aria-label="Camera controls">
+<section id="sign-in">
+<div class="welcome-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="14" height="12" rx="4"/><path d="m17 10 4-2v8l-4-2"/></svg></div>
+<h2>Sign in to Nanit</h2><p class="intro">Connect the account paired with your camera.</p>
+<form id="login-form">
+<label for="email">Email address</label><input id="email" type="email" autocomplete="username" placeholder="you@example.com" required>
+<label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required>
+<button id="login-button" type="submit">Sign In</button>
+</form>
+<form id="mfa-form" hidden>
+<label for="code">Verification code</label><input id="code" inputmode="numeric" autocomplete="one-time-code" required>
+<p class="hint">Enter the code sent by Nanit.</p><button type="submit">Continue</button><button id="back-login" class="quiet" type="button">Back to Sign In</button>
+</form>
+<p class="privacy">Your password is used to sign in to Nanit. It isn’t saved by this app.</p>
+</section>
+<section id="controls" hidden>
+<h2 class="section-label">Cameras</h2>
+<div class="camera-picker"><span class="camera-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="14" height="12" rx="4"/><path d="m17 10 4-2v8l-4-2"/></svg></span><label class="sr-only" for="camera">Camera</label><select id="camera"></select></div>
+<div class="settings-group"><label for="mode">Connection</label><select id="mode"><option value="auto">Automatic</option><option value="local">Wi-Fi</option><option value="cloud">Cloud</option></select><p class="hint">Automatic prefers your Wi-Fi connection.</p></div>
+<button id="play" type="button"><span class="play-symbol" aria-hidden="true">▶</span><span id="play-label">Start Live View</span></button>
+<button id="stop" class="secondary" type="button" hidden>Stop Live View</button>
+<button id="pip" class="secondary" type="button" hidden>Picture in Picture</button>
+<p id="stream-note" class="hint"></p><p id="empty-account" class="hint" hidden>No paired cameras were returned by Nanit.</p>
+</section>
+<div id="message" role="alert" hidden></div>
+<div class="sidebar-bottom"><div class="account-state"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3"/><rect x="5" y="10" width="14" height="11" rx="3"/></svg><span>Private on this Mac</span></div><button id="logout" class="quiet" type="button" hidden>Sign Out</button></div>
+</aside>
+<section class="view" aria-label="Camera viewer">
+<div class="content-heading"><div><h1 id="view-title">Live View</h1><p id="camera-title">Your Nanit camera</p></div><div class="connection-badge" role="status"><span id="status-dot" aria-hidden="true"></span><span id="connection">Not connected</span></div></div>
+<div class="player-frame"><video id="video" playsinline controls autoplay muted aria-label="Nanit camera live video"></video><div id="placeholder"><div class="camera-glyph" aria-hidden="true"><svg viewBox="0 0 64 64"><rect x="10" y="18" width="34" height="28" rx="9"/><path d="m44 27 12-6v22l-12-6"/></svg></div><h2 id="placeholder-title">Your camera, right here.</h2><p id="placeholder-copy">Sign in to see live video and audio.</p></div></div>
+<div class="player-footer"><span id="playback-status">Live video and audio</span><span id="quality"></span></div><p class="audio-note">Sound starts muted. Use the speaker control to listen.</p>
+</section>
+</main>
+<template id="pip-controls">
+  <main aria-label="Camera feed"></main>
+  <section aria-label="Picture in Picture controls">
+    <button id="playback" type="button">Pause</button>
+    <button id="audio" type="button">Unmute</button>
+    <button id="minus" type="button" aria-label="Zoom out">−</button>
+    <input id="zoom" type="range" min="1" max="6" step="0.01" aria-label="Zoom">
+    <button id="plus" type="button" aria-label="Zoom in">+</button>
+    <button id="reset" type="button" title="Reset zoom" aria-label="Reset zoom">1.0×</button>
+  </section>
+</template>
+</body>
+</html>

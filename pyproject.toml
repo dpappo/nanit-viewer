@@ -1,0 +1,17 @@
+[project]
+name = "nanit-viewer"
+version = "0.1.0"
+description = "A personal local Nanit camera viewer for macOS"
+requires-python = ">=3.12"
+dependencies = ["aionanit", "cryptography>=44,<51"]
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "pytest-aiohttp>=1"]
+
+[tool.uv.sources]
+aionanit = { path = "vendor/aionanit" }
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+

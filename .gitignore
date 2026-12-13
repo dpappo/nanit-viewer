@@ -1,0 +1,27 @@
+# Account sessions, receiver keys and temporary camera footage
+.local/
+tokens.json
+.tokens-*
+*.pem
+*.key
+*.m3u8
+*.m3u8.tmp
+seg[0-9]*.ts
+seg[0-9]*.ts.tmp
+.env
+.env.*
+!.env.example
+*.log
+
+# Local builds, exports and macOS metadata
+build/
+*.app/
+/output/
+/outputs/
+.DS_Store
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc

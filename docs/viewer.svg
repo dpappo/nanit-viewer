@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1080 504" width="1080" height="504" role="img" aria-labelledby="title">
+  <title id="title">Illustration of Live View and a floating close-up of a sleeping owl</title>
+  <defs>
+    <linearGradient id="paper" x2="1" y2="1">
+      <stop stop-color="#e0e8fb"/><stop offset="1" stop-color="#fce8d6"/>
+    </linearGradient>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#192748"/><stop offset=".62" stop-color="#465d8b"/><stop offset="1" stop-color="#ebaa94"/>
+    </linearGradient>
+    <radialGradient id="halo">
+      <stop stop-color="#ffda93" stop-opacity=".45"/><stop offset="1" stop-color="#ffcda9" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="-30%" y="-40%" width="160%" height="190%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+    <clipPath id="wide"><rect width="576" height="324" rx="12"/></clipPath>
+    <clipPath id="detail"><rect width="384" height="216" rx="17"/></clipPath>
+    <path id="star" d="M0 -7 Q1 -1 6 0 Q1 1 0 7 Q-1 1 -6 0 Q-1 -1 0 -7" fill="#fff2cd"/>
+    <g id="owl">
+      <path d="M-40 42 Q-60 16 -51 -44 C-25 -30 20 -30 51 -44 Q60 16 40 42 Q0 74 -40 42" fill="#c18b64"/>
+      <ellipse cy="33" rx="34" ry="26" fill="#f1c999"/>
+      <path d="M-48 -32 Q-17 -29 0 -9 Q17 -29 48 -32 C55 33 13 30 0 36 C-13 30 -55 33 -48 -32" fill="#fff0d5"/>
+      <path d="M-35 0q10 13 20 0 M15 0q10 13 20 0" stroke="#392d36" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      <path d="M-7 11Q0 2 7 11L0 22Z" fill="#ef9638"/>
+      <g fill="#f2b4a0"><ellipse cx="-31" cy="13" rx="7" ry="3.5"/><ellipse cx="31" cy="13" rx="7" ry="3.5"/></g>
+      <path d="M-15 38l4 4 4-4 M7 38l4 4 4-4 M-4 47l4 4 4-4" stroke="#cb926f" stroke-width="2" fill="none"/>
+    </g>
+    <g id="night">
+      <rect width="576" height="324" fill="url(#sky)"/>
+      <circle cx="134" cy="101" r="142" fill="url(#halo)"/>
+      <path d="M151 47A55 55 0 1 0 183 122A50 50 0 0 1 151 47" fill="#ffe4af"/>
+      <g fill="#fbdfb9">
+        <circle cx="37" cy="84" r="1.5"/><circle cx="188" cy="25" r="1.3"/><circle cx="219" cy="77" r="2"/>
+        <circle cx="302" cy="98" r="1.4"/><circle cx="352" cy="46" r="1.3"/><circle cx="417" cy="77" r="2"/>
+        <circle cx="489" cy="21" r="2"/><circle cx="508" cy="117" r="1.6"/><circle cx="551" cy="48" r="1.4"/>
+        <circle cx="126" cy="185" r="1.3"/><circle cx="236" cy="146" r="1.3"/><circle cx="290" cy="173" r="1.3"/>
+      </g>
+      <use xlink:href="#star" x="64" y="35"/><use xlink:href="#star" x="274" y="58"/>
+      <use xlink:href="#star" x="458" y="51"/><use xlink:href="#star" x="534" y="162"/>
+      <use xlink:href="#star" x="202" y="177"/><use xlink:href="#star" x="44" y="158"/>
+      <path d="M0 208 Q72 179 175 231 T379 241 T576 186 V324H0" fill="#59628b"/>
+      <path d="M0 269 Q150 304 254 248 T537 262 L576 283 V324H0" fill="#36456d"/>
+      <path d="M0 260 Q100 233 248 290 T576 266 V324H0" fill="#1d2e50"/>
+      <use xlink:href="#owl" x="363" y="154"/>
+      <path d="M576 174 Q428 220 244 204 Q415 232 576 207 M495 209 Q540 155 557 96 Q551 163 527 204" fill="#1a233d"/>
+      <g fill="#243657">
+        <path d="M541 157 Q573 145 575 117 Q545 124 541 157 M543 144 Q514 132 516 98 Q545 110 543 144"/>
+        <path d="M296 210 Q265 207 257 172 Q285 177 296 210 M290 210 Q263 206 241 227 Q274 232 290 210"/>
+      </g>
+    </g>
+  </defs>
+  <rect width="1080" height="504" rx="26" fill="url(#paper)"/>
+  <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+    <g transform="translate(76 30)">
+      <rect y="16" width="616" height="440" rx="22" fill="#343048" opacity=".32" filter="url(#shadow)"/>
+      <rect width="616" height="440" rx="20" fill="#fafafd" stroke="white"/>
+      <circle cx="25" cy="23" r="6" fill="#ff6059"/><circle cx="45" cy="23" r="6" fill="#ffbd44"/><circle cx="65" cy="23" r="6" fill="#28c840"/>
+      <text x="94" y="29" font-size="16" font-weight="600" fill="#24283b">Nanit</text>
+      <g stroke="#464b60" fill="none" stroke-width="2">
+        <rect x="468" y="15" width="23" height="16" rx="3"/><rect x="479" y="23" width="13" height="9" rx="1" fill="#464b60"/>
+        <path d="M512 20h5l6-5v16l-6-5h-5z M527 20l7 7m-7 0 7-7"/>
+        <rect x="555" y="17" width="12" height="12" rx="2" fill="#464b60"/>
+        <circle cx="589" cy="23" r="7" stroke-width="4" stroke-dasharray="3 2.5"/><circle cx="589" cy="23" r="3"/>
+      </g>
+      <path d="M0 46H616" stroke="#e1e1e8"/>
+      <text x="20" y="75" font-size="19" font-weight="600" fill="#202438">Live View</text>
+      <rect x="522" y="56" width="74" height="25" rx="13" fill="#edeef2"/>
+      <circle cx="537" cy="69" r="4" fill="#26b266"/>
+      <text x="548" y="73" font-size="13" fill="#24283b">Cloud</text>
+      <g transform="translate(20 90)" clip-path="url(#wide)"><use xlink:href="#night"/></g>
+      <g font-size="12" fill="#5e6272"><text x="22" y="431">Cloud connection</text><text x="556" y="431">1080p</text></g>
+    </g>
+    <g transform="translate(633 186)">
+      <rect y="13" width="384" height="216" rx="17" fill="#191831" opacity=".55" filter="url(#shadow)"/>
+      <g clip-path="url(#detail)">
+        <use xlink:href="#night" transform="translate(-292 -85) scale(1.333333)"/>
+        <g fill="white"><rect x="170" y="13" width="44" height="5" rx="3" opacity=".8"/>
+          <path d="M15 13l12 12m0-12L15 25 M347 16h5l6-5v16l-6-5h-5z M362 16l7 7m-7 0 7-7" fill="none" stroke="white" stroke-width="2"/>
+          <rect x="53" y="169" width="278" height="36" rx="18" fill="#101220" opacity=".86"/>
+          <path d="M75 181v12m6-12v12M101 187h12M247 187h12m-6-6v12" stroke="white" stroke-width="3"/>
+          <rect x="127" y="185" width="106" height="4" rx="2" opacity=".38"/>
+          <rect x="127" y="185" width="21" height="4" rx="2"/><circle cx="148" cy="187" r="7"/>
+          <text x="276" y="193" font-size="16" font-weight="600">2.0×</text>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>
