@@ -4,7 +4,7 @@ project_dir="$(cd "$(dirname "$0")/.." && pwd)"
 runtime_dir="${1:-$project_dir}"
 app_dir="${2:-$project_dir/build/Nanit Viewer.app}"
 mkdir -p "$app_dir/Contents/MacOS" "$app_dir/Contents/Resources"
-xcrun swiftc -parse-as-library -file-prefix-map "$project_dir"=. -target "$(uname -m)-apple-macos14.0" -O -framework Cocoa -framework SwiftUI -framework AVKit -framework AVFoundation "$project_dir/native/Readiness.swift" "$project_dir/native/APIModels.swift" "$project_dir/native/ViewerModel.swift" "$project_dir/native/PictureInPicture.swift" "$project_dir/native/ViewerViews.swift" "$project_dir/native/main.swift" -o "$app_dir/Contents/MacOS/Nanit Viewer"
+xcrun swiftc -parse-as-library -file-prefix-map "$project_dir"=. -target "$(uname -m)-apple-macos14.0" -O -framework Cocoa -framework SwiftUI -framework AVKit -framework AVFoundation "$project_dir/native/Readiness.swift" "$project_dir/native/APIModels.swift" "$project_dir/native/ViewerModel.swift" "$project_dir/native/CameraSurface.swift" "$project_dir/native/PictureInPicture.swift" "$project_dir/native/ViewerViews.swift" "$project_dir/native/main.swift" -o "$app_dir/Contents/MacOS/Nanit Viewer"
 mkdir -p "$project_dir/build/AppIcon.iconset"
 xcrun swift "$project_dir/scripts/make-icon.swift" "$project_dir/build/AppIcon-1024.png"
 for icon_size in 16 32 128 256 512; do

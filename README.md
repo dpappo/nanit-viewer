@@ -32,19 +32,15 @@
 
 To check your Mac, open ** → About This Mac**. A chip name beginning with **Apple M** means you have Apple silicon. The downloadable build is for these Macs.
 
+## Zoom in Live View
+
+Start Live View and **double-click** the part of the image you want to see at 2×. Pinch or use the slider above the video to zoom from 1× to 6×. Drag the video to pan. Click the zoom value or double-click again to see the whole room.
+
 ## Picture in Picture
 
-Start Live View and press **⇧⌘P**. The small window stays above your work as you switch apps. The main window keeps its wide view.
+Press **⇧⌘P** during Live View to open a floating window that stays above your work. Use the same zoom gestures or move the pointer over the video to reveal the slider. Drag the top handle to move the window or a corner to resize it. Click **×** to close it and keep Live View playing.
 
-| To do this | In the floating window |
-| --- | --- |
-| Center on the crib | Double-click it to jump to 2×. |
-| Get the framing right | Pinch or use the slider from 1× to 6×. Drag the video to pan. |
-| Move or resize the window | Drag the top handle or a corner. |
-| See the whole room again | Click the zoom value or double-click the video again. |
-| Close just the close-up | Click **×**. Live View keeps playing. |
-
-The app remembers the framing on your Mac. Zoom is digital, so the camera stays put. Both windows share playback and audio. Use **Stop Live View** to end the stream.
+The app remembers each window’s zoom and position in the video separately. Zoom is digital, so the camera stays put. Both windows share playback and audio. Use **Stop Live View** to end the stream.
 
 **Mac shortcuts** &nbsp; <kbd>⌘ L</kbd> Start or stop &nbsp; · &nbsp; <kbd>⇧ ⌘ M</kbd> Toggle audio &nbsp; · &nbsp; <kbd>⇧ ⌘ P</kbd> Toggle Picture in Picture
 

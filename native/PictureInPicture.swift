@@ -1,36 +1,6 @@
 import SwiftUI
 import AVKit
 
-// Store the center in source coordinates so resizing keeps the same part of the crib in view.
-struct VideoFraming: Equatable, Codable {
-    static let zoomRange: ClosedRange<CGFloat> = 1...6
-    private(set) var zoom: CGFloat = 1
-    private(set) var center = CGPoint(x: 0.5, y: 0.5)
-
-    mutating func setZoom(_ value: CGFloat, focus: CGPoint? = nil) {
-        if let focus {
-            center.x += (focus.x - 0.5) / zoom
-            center.y += (focus.y - 0.5) / zoom
-        }
-        zoom = min(max(value, Self.zoomRange.lowerBound), Self.zoomRange.upperBound)
-        let margin = 0.5 / zoom
-        center.x = min(max(center.x, margin), 1 - margin)
-        center.y = min(max(center.y, margin), 1 - margin)
-    }
-
-    mutating func pan(by delta: CGSize, in size: CGSize) {
-        guard size.width > 0, size.height > 0 else { return }
-        center.x -= delta.width / (size.width * zoom)
-        center.y -= delta.height / (size.height * zoom)
-        setZoom(zoom)
-    }
-
-    func frame(in size: CGSize) -> CGRect {
-        CGRect(x: size.width * (0.5 - center.x * zoom), y: size.height * (0.5 - center.y * zoom),
-               width: size.width * zoom, height: size.height * zoom)
-    }
-}
-
 @MainActor final class PictureInPicture: ObservableObject {
     @Published private var panel: NSPanel?
     var isOpen: Bool { panel != nil }
@@ -69,15 +39,14 @@ struct VideoFraming: Equatable, Codable {
 private struct FloatingFeed: View {
     @ObservedObject var model: ViewerModel
     let close: () -> Void
-    @AppStorage("pipFraming") private var savedFraming = Data()
-    @State private var framing = VideoFraming()
+    @State private var framing = FramingPreference.pip.load()
     @State private var hovering = false
     @State private var interaction = Date()
     @State private var showControls = true
     @State private var paused = false
 
     var body: some View {
-        CameraSurface(player: model.player, framing: $framing, hovering: $hovering, interaction: $interaction)
+        FloatingSurface(player: model.player, framing: $framing, hovering: $hovering, interaction: $interaction)
             .background(.black)
             .overlay(alignment: .top) {
                 HStack {
@@ -100,19 +69,7 @@ private struct FloatingFeed: View {
                     Button(paused ? "Play" : "Pause", systemImage: paused ? "play.fill" : "pause.fill") {
                         if paused { model.player.play() } else { model.player.pause() }
                     }
-                    Button("Zoom out", systemImage: "minus") { framing.setZoom(framing.zoom - 0.5) }
-                        .disabled(framing.zoom <= 1)
-                    Slider(value: Binding(get: { framing.zoom }, set: { framing.setZoom($0) }),
-                           in: VideoFraming.zoomRange)
-                        .accessibilityLabel("Zoom")
-                        .accessibilityValue(String(format: "%.1f×", framing.zoom))
-                        .help("Zoom in, then drag the video to pan")
-                        .tint(.white)
-                    Button("Zoom in", systemImage: "plus") { framing.setZoom(framing.zoom + 0.5) }
-                        .disabled(framing.zoom >= VideoFraming.zoomRange.upperBound)
-                    Button { framing = VideoFraming() } label: {
-                        Text(String(format: "%.1f×", framing.zoom)).monospacedDigit().frame(width: 38)
-                    }.help("Reset zoom").accessibilityLabel("Reset zoom")
+                    ZoomControls(framing: $framing).tint(.white)
                 }
                 .padding(.horizontal, 14).frame(maxWidth: 320, minHeight: 36)
                 .background(.black.opacity(0.68), in: Capsule())
@@ -130,20 +87,14 @@ private struct FloatingFeed: View {
                 if !Task.isCancelled { showControls = false }
             }
             .onReceive(model.player.publisher(for: \.rate)) { paused = $0 == 0 }
-            .onAppear {
-                if var saved = try? JSONDecoder().decode(VideoFraming.self, from: savedFraming) {
-                    saved.setZoom(saved.zoom)
-                    framing = saved
-                }
-            }
             .onChange(of: framing) { _, value in
                 interaction = Date()
-                if let data = try? JSONEncoder().encode(value) { savedFraming = data }
+                FramingPreference.pip.save(value)
             }
     }
 }
 
-private struct CameraSurface: NSViewRepresentable {
+private struct FloatingSurface: NSViewRepresentable {
     let player: AVPlayer
     @Binding var framing: VideoFraming
     @Binding var hovering: Bool
@@ -151,65 +102,35 @@ private struct CameraSurface: NSViewRepresentable {
 
     func makeNSView(context: Context) -> Surface {
         let view = Surface()
-        view.wantsLayer = true
-        view.video.player = player
-        view.video.videoGravity = .resizeAspectFill
-        view.layer?.addSublayer(view.video)
         view.addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
                                             owner: view, userInfo: nil))
         return view
     }
 
     func updateNSView(_ view: Surface, context: Context) {
-        view.framing = $framing
+        view.update(player: player, framing: $framing)
         view.hovering = $hovering
         view.interaction = $interaction
-        view.needsLayout = true
     }
 
-    final class Surface: NSView {
-        let video = AVPlayerLayer()
-        var framing = Binding.constant(VideoFraming())
+    final class Surface: CameraSurface {
         var hovering = Binding.constant(false)
         var interaction = Binding.constant(Date())
-        private var dragPoint: CGPoint?
-        override var isFlipped: Bool { true }
+
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
         override func mouseEntered(with event: NSEvent) { hovering.wrappedValue = true }
         override func mouseExited(with event: NSEvent) { hovering.wrappedValue = false }
 
-        override func layout() {
-            super.layout()
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
-            video.frame = framing.wrappedValue.frame(in: bounds.size)
-            CATransaction.commit()
-        }
-
         override func mouseDown(with event: NSEvent) {
             interaction.wrappedValue = Date()
             let point = convert(event.locationInWindow, from: nil)
-            dragPoint = nil
             if event.clickCount == 2 {
-                let focus = CGPoint(x: point.x / bounds.width, y: point.y / bounds.height)
-                framing.wrappedValue.setZoom(framing.wrappedValue.zoom > 1 ? 1 : 2, focus: focus)
+                toggleZoom(at: point)
             } else if point.y < 40 || framing.wrappedValue.zoom == 1 {
                 window?.performDrag(with: event)
             } else {
-                dragPoint = point
+                super.mouseDown(with: event)
             }
-        }
-
-        override func mouseDragged(with event: NSEvent) {
-            guard let previous = dragPoint else { return }
-            let point = convert(event.locationInWindow, from: nil)
-            dragPoint = point
-            framing.wrappedValue.pan(by: CGSize(width: point.x - previous.x, height: point.y - previous.y),
-                                     in: bounds.size)
-        }
-
-        override func magnify(with event: NSEvent) {
-            framing.wrappedValue.setZoom(framing.wrappedValue.zoom * (1 + event.magnification))
         }
     }
 }

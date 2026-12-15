@@ -127,21 +127,55 @@ struct SignInView: View {
 
 private struct LivePlayerView: NSViewRepresentable {
     let player: AVPlayer
+    @Binding var framing: VideoFraming
+
+    final class Overlay: CameraSurface {
+        weak var player: AVPlayer?
+
+        // AVKit's videoBounds can still reflect the previous size during a resize.
+        override var videoRect: CGRect {
+            guard let size = player?.currentItem?.presentationSize, size.width > 0, size.height > 0 else {
+                return bounds
+            }
+            return AVMakeRect(aspectRatio: size, insideRect: bounds)
+        }
+
+        @objc func doubleClick(_ gesture: NSClickGestureRecognizer) {
+            toggleZoom(at: gesture.location(in: self))
+        }
+    }
+
+    func makeCoordinator() -> Overlay { Overlay() }
 
     func makeNSView(context: Context) -> AVPlayerView {
         let view = AVPlayerView()
         view.showsFullScreenToggleButton = true
         view.player = player
+        // AVKit keeps the overlay below its playback controls, including in full screen.
+        if let container = view.contentOverlayView {
+            let overlay = context.coordinator
+            overlay.frame = container.bounds
+            overlay.autoresizingMask = [.width, .height]
+            let click = NSClickGestureRecognizer(target: overlay, action: #selector(Overlay.doubleClick))
+            click.numberOfClicksRequired = 2
+            overlay.addGestureRecognizer(click)
+            container.addSubview(overlay)
+        }
         return view
     }
 
     func updateNSView(_ view: AVPlayerView, context: Context) {
         if view.player !== player { view.player = player }
+        context.coordinator.player = player
+        // At 1× the native player already displays the whole image.
+        context.coordinator.update(player: framing.zoom > 1 ? player : nil, framing: $framing)
     }
 }
 
 struct LiveView:View {
     @ObservedObject var model:ViewerModel
+    @State private var framing = FramingPreference.live.load()
+
     var body:some View {
         GeometryReader { geometry in
             let reservedHeight:CGFloat = 84 + (model.error.isEmpty ? 0 : 52) + (model.status.stream.note.isEmpty ? 0 : 28)
@@ -150,6 +184,12 @@ struct LiveView:View {
             HStack(alignment:.center) {
                 Text("Live View").font(.system(size:19,weight:.semibold))
                 Spacer()
+                if model.status.stream.state == "playing" {
+                    ZoomControls(framing: $framing)
+                        .frame(width: 220)
+                        .buttonStyle(.borderless)
+                        .padding(.trailing, 8)
+                }
                 HStack(spacing:6) {
                     Circle().fill(model.status.stream.state == "playing" ? Color.green : Color.secondary.opacity(0.5)).frame(width:5,height:5)
                     Text(model.connection).font(.caption)
@@ -158,7 +198,7 @@ struct LiveView:View {
             ZStack {
                 RoundedRectangle(cornerRadius:16).fill(Color(nsColor:.controlBackgroundColor))
                 if model.status.stream.state == "playing" {
-                    LivePlayerView(player:model.player).background(.black)
+                    LivePlayerView(player: model.player, framing: $framing).background(.black)
                 } else {
                     VStack(spacing:13) {
                         if model.status.stream.state == "connecting" { ProgressView().controlSize(.small) }
@@ -189,5 +229,6 @@ struct LiveView:View {
             if !model.status.stream.note.isEmpty { Text(model.status.stream.note).font(.caption).foregroundStyle(.secondary) }
             }.frame(width:videoWidth).frame(maxWidth:.infinity,maxHeight:.infinity)
         }.padding(24)
+        .onChange(of: framing) { _, value in FramingPreference.live.save(value) }
     }
 }

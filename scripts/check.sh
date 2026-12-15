@@ -9,5 +9,5 @@ xcrun swiftc "${common[@]}" tests/native_readiness.swift -o "$out/readiness"
 common+=(-framework AppKit -framework AVKit native/ViewerModel.swift)
 xcrun swiftc "${common[@]}" tests/native_recovery.swift -o "$out/recovery"
 "$out/recovery"
-xcrun swiftc "${common[@]}" native/PictureInPicture.swift tests/native_framing.swift -o "$out/framing"
+xcrun swiftc "${common[@]}" native/CameraSurface.swift native/PictureInPicture.swift native/ViewerViews.swift tests/native_framing.swift -o "$out/framing"
 "$out/framing"

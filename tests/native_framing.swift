@@ -20,6 +20,24 @@ import Foundation
         }
         framing.setZoom(0)
         precondition(framing == VideoFraming())
-        print("Zoom, pan, resize, persistence, bounds and reset passed")
+
+        let letterboxed = CGRect(x: 0, y: 50, width: 800, height: 450)
+        framing.toggleZoom(at: CGPoint(x: 400, y: 10), in: letterboxed)
+        precondition(framing == VideoFraming())
+        framing.toggleZoom(at: CGPoint(x: 600, y: 162.5), in: letterboxed)
+        precondition(framing.zoom == 2 && framing.center == CGPoint(x: 0.75, y: 0.25))
+
+        let suite = "NanitFramingTests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(saved, forKey: "pipFraming")
+        precondition(FramingPreference.live.load(from: defaults) == VideoFraming())
+        FramingPreference.live.save(framing, to: defaults)
+        precondition(FramingPreference.pip.load(from: defaults) == restored)
+        FramingPreference.pip.save(VideoFraming(), to: defaults)
+        precondition(FramingPreference.live.load(from: defaults) == framing)
+        framing.toggleZoom(at: .zero, in: letterboxed)
+        precondition(framing == VideoFraming())
+        print("Zoom, pan, resize, bounds, reset and independent Live View and PiP framing passed")
     }
 }
