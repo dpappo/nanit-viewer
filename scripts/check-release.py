@@ -33,6 +33,9 @@ asyncio.run(check())
 
 def check(archive, work):
     with zipfile.ZipFile(archive) as z:
+        license_file = Path(__file__).resolve().parents[1] / "LICENSE"
+        if z.read("Nanit Viewer.app/Contents/Resources/LICENSE") != license_file.read_bytes():
+            raise ValueError("Bundled license does not match the project's LICENSE")
         for name in z.namelist():
             path = Path(name)
             if not name.startswith("Nanit Viewer.app/") or any(part in {

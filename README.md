@@ -115,3 +115,7 @@ The [SwiftUI and AVKit frontend](native/) and [browser viewer](nanit_viewer/stat
 Dependencies are locked in [uv.lock](uv.lock). Thanks to [aionanit](https://github.com/wealthystudent/ha-nanit/tree/86af96e13e3ecdce206c127ac091e570a2584f12/packages/aionanit) ([MIT license](vendor/aionanit/LICENSE)), [hls.js](nanit_viewer/static/hls.LICENSE), and [FFmpeg](https://ffmpeg.org/). The app bundle includes the FFmpeg source, build script, and LGPL license under `Contents/Resources/ThirdParty`.
 
 </details>
+
+## License
+
+Nanit Viewer is open source under the [MIT License](LICENSE). You’re welcome to fork the project, add features, and submit pull requests. Third-party components retain their own licenses.
