@@ -42,6 +42,8 @@ Press **⇧⌘P** during Live View to open a floating window that stays above yo
 
 The app remembers each window’s zoom and position in the video separately. Zoom is digital, so the camera stays put. Both windows share playback and audio. Use **Stop Live View** to end the stream.
 
+Move the pointer over Live View to pause, adjust the volume, or enter full screen. When your Mac wakes, the app tries to reconnect an active stream. Paused video stays paused, and a stopped stream stays off.
+
 **Mac shortcuts** &nbsp; <kbd>⌘ L</kbd> Start or stop &nbsp; · &nbsp; <kbd>⇧ ⌘ M</kbd> Toggle audio &nbsp; · &nbsp; <kbd>⇧ ⌘ P</kbd> Toggle Picture in Picture
 
 ## How the camera connects
@@ -77,7 +79,7 @@ If you report an issue, share the macOS version, connection mode, and a redacted
 | --- | --- |
 | **Cloud** while Automatic is selected | Wi-Fi timed out. You can keep watching. For direct playback, check local network permission and try **Wi-Fi Only**. |
 | **Connection interrupted** | Confirm the camera is online, close extra viewers, and choose **Reconnect**. Try **Cloud** if it persists. |
-| **The local viewer service stopped** | Quit other copies and stop any browser-only service with **Control-C**, then reopen the app. |
+| **The local viewer service stopped** | Quit other copies and stop any browser-only service with **Control-C**, then click **Try Again**. |
 | **No sound** | Click the speaker or press **⇧⌘M**, then check your Mac’s output volume. |
 
 <details>

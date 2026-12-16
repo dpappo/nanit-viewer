@@ -87,6 +87,9 @@ struct ServiceView: View {
             } else {
                 Text("Couldn’t open the viewer").font(.title3).fontWeight(.medium)
                 Text(model.serviceError).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth:340)
+                if model.canRetryService {
+                    Button("Try Again", action: model.startService).buttonStyle(.borderedProminent)
+                }
             }
         }.padding(32)
     }
@@ -125,14 +128,15 @@ struct SignInView: View {
     }
 }
 
+// A live HLS playlist can lose its seekable range when the Mac sleeps. Render
+// the feed directly so AVKit never builds a timeline from that invalid range.
 private struct LivePlayerView: NSViewRepresentable {
     let player: AVPlayer
     @Binding var framing: VideoFraming
 
-    final class Overlay: CameraSurface {
+    final class Surface: CameraSurface {
         weak var player: AVPlayer?
 
-        // AVKit's videoBounds can still reflect the previous size during a resize.
         override var videoRect: CGRect {
             guard let size = player?.currentItem?.presentationSize, size.width > 0, size.height > 0 else {
                 return bounds
@@ -140,43 +144,100 @@ private struct LivePlayerView: NSViewRepresentable {
             return AVMakeRect(aspectRatio: size, insideRect: bounds)
         }
 
-        @objc func doubleClick(_ gesture: NSClickGestureRecognizer) {
-            toggleZoom(at: gesture.location(in: self))
+        override func mouseDown(with event: NSEvent) {
+            if event.clickCount == 2 {
+                toggleZoom(at: convert(event.locationInWindow, from: nil))
+            } else {
+                super.mouseDown(with: event)
+            }
         }
     }
 
-    func makeCoordinator() -> Overlay { Overlay() }
+    func makeNSView(context: Context) -> Surface { Surface() }
 
-    func makeNSView(context: Context) -> AVPlayerView {
-        let view = AVPlayerView()
-        view.showsFullScreenToggleButton = true
+    func updateNSView(_ view: Surface, context: Context) {
         view.player = player
-        // AVKit keeps the overlay below its playback controls, including in full screen.
-        if let container = view.contentOverlayView {
-            let overlay = context.coordinator
-            overlay.frame = container.bounds
-            overlay.autoresizingMask = [.width, .height]
-            let click = NSClickGestureRecognizer(target: overlay, action: #selector(Overlay.doubleClick))
-            click.numberOfClicksRequired = 2
-            overlay.addGestureRecognizer(click)
-            container.addSubview(overlay)
-        }
-        return view
+        view.update(player: player, framing: $framing)
     }
+}
 
-    func updateNSView(_ view: AVPlayerView, context: Context) {
-        if view.player !== player { view.player = player }
-        context.coordinator.player = player
-        // At 1× the native player already displays the whole image.
-        context.coordinator.update(player: framing.zoom > 1 ? player : nil, framing: $framing)
+private struct LiveFeed: View {
+    @ObservedObject var model: ViewerModel
+    @Binding var framing: VideoFraming
+    let fullScreen: Bool
+    @State private var showControls = true
+    @State private var interaction = Date()
+
+    var body: some View {
+        LivePlayerView(player: model.player, framing: $framing)
+            .background(.black)
+            .overlay(alignment: .bottom) {
+                HStack(spacing: 14) {
+                    Button(model.paused ? "Play" : "Pause", systemImage: model.paused ? "play.fill" : "pause.fill",
+                           action: model.togglePlayback)
+                        .keyboardShortcut(.space, modifiers: [])
+                        .help(model.paused ? "Play" : "Pause")
+                    Button(model.muted ? "Turn on audio" : "Mute audio",
+                           systemImage: model.muted ? "speaker.slash.fill" : "speaker.wave.2.fill",
+                           action: model.toggleMute)
+                        .help(model.muted ? "Turn on audio" : "Mute audio")
+                    Slider(value: $model.volume, in: 0...1)
+                        .frame(width: 90)
+                        .accessibilityLabel("Volume")
+                        .onChange(of: model.volume) { _, volume in
+                            if volume > 0 && model.muted { model.toggleMute() }
+                        }
+                    if fullScreen {
+                        ZoomControls(framing: $framing).frame(width: 210)
+                    }
+                    Button(fullScreen ? "Exit Full Screen" : "Enter Full Screen",
+                           systemImage: fullScreen ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right") {
+                        NSApp.mainWindow?.toggleFullScreen(nil)
+                    }.help(fullScreen ? "Exit Full Screen" : "Enter Full Screen")
+                }
+                .labelStyle(.iconOnly).buttonStyle(.plain)
+                .font(.system(size: 14, weight: .semibold)).foregroundStyle(.white).tint(.white)
+                .padding(.horizontal, 18).frame(height: 40)
+                .background(.black.opacity(0.72), in: Capsule())
+                .padding(16)
+                .opacity(showControls || model.paused ? 1 : 0)
+                .allowsHitTesting(showControls || model.paused)
+            }
+            .onContinuousHover { phase in
+                if case .active = phase { interaction = Date() }
+            }
+            .task(id: interaction) {
+                showControls = true
+                try? await Task.sleep(for: .seconds(3))
+                if !Task.isCancelled { showControls = false }
+            }
     }
 }
 
 struct LiveView:View {
     @ObservedObject var model:ViewerModel
     @State private var framing = FramingPreference.live.load()
+    @State private var fullScreen = false
 
-    var body:some View {
+    var body: some View {
+        Group {
+            if fullScreen && model.status.stream.state == "playing" {
+                LiveFeed(model: model, framing: $framing, fullScreen: true).ignoresSafeArea()
+            } else {
+                windowContent
+            }
+        }
+        .onAppear { fullScreen = NSApp.mainWindow?.styleMask.contains(.fullScreen) == true }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didEnterFullScreenNotification)) { _ in
+            fullScreen = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didExitFullScreenNotification)) { _ in
+            fullScreen = false
+        }
+        .onChange(of: framing) { _, value in FramingPreference.live.save(value) }
+    }
+
+    private var windowContent: some View {
         GeometryReader { geometry in
             let reservedHeight:CGFloat = 84 + (model.error.isEmpty ? 0 : 52) + (model.status.stream.note.isEmpty ? 0 : 28)
             let videoWidth = min(geometry.size.width,max(160,geometry.size.height - reservedHeight) * 16 / 9)
@@ -198,7 +259,7 @@ struct LiveView:View {
             ZStack {
                 RoundedRectangle(cornerRadius:16).fill(Color(nsColor:.controlBackgroundColor))
                 if model.status.stream.state == "playing" {
-                    LivePlayerView(player: model.player, framing: $framing).background(.black)
+                    LiveFeed(model: model, framing: $framing, fullScreen: false)
                 } else {
                     VStack(spacing:13) {
                         if model.status.stream.state == "connecting" { ProgressView().controlSize(.small) }
@@ -229,6 +290,5 @@ struct LiveView:View {
             if !model.status.stream.note.isEmpty { Text(model.status.stream.note).font(.caption).foregroundStyle(.secondary) }
             }.frame(width:videoWidth).frame(maxWidth:.infinity,maxHeight:.infinity)
         }.padding(24)
-        .onChange(of: framing) { _, value in FramingPreference.live.save(value) }
     }
 }

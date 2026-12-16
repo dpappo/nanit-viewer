@@ -20,7 +20,7 @@ from pathlib import Path
 app=Path(sys.argv[1])
 info={"CFBundleExecutable":"Nanit Viewer","CFBundleIconFile":"AppIcon","CFBundleIdentifier":"com.personal.nanitviewer",
       "CFBundleName":"Nanit Viewer","CFBundleDisplayName":"Nanit Viewer",
-      "CFBundleVersion":"1","CFBundleShortVersionString":"0.1.0",
+      "CFBundleVersion":"2","CFBundleShortVersionString":"0.1.1",
       "CFBundlePackageType":"APPL","NSHighResolutionCapable":True,
       "LSMinimumSystemVersion":"14.0",
       "NSAppTransportSecurity":{"NSAllowsLocalNetworking":True},

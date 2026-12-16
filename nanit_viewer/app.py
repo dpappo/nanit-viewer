@@ -3,7 +3,9 @@ import argparse
 import asyncio
 import contextlib
 import logging
+import os
 from pathlib import Path
+import sys
 import time
 import re
 import fcntl
@@ -237,22 +239,44 @@ def create_app(state_dir: Path, media_dir: Path, *, instance_id: str | None = No
     return app
 
 
-def acquire_instance_lock(directory: Path):
+async def watch_parent(app):
+    # The Mac app holds the only writer. EOF follows even an uncatchable app crash.
+    loop = asyncio.get_running_loop()
+    fd = sys.stdin.fileno()
+
+    def readable():
+        if not os.read(fd, 1024):
+            loop.remove_reader(fd)
+            raise web.GracefulExit()
+
+    loop.add_reader(fd, readable)
+    try:
+        yield
+    finally:
+        loop.remove_reader(fd)
+
+
+def acquire_instance_lock(directory: Path, timeout: float = 0):
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
     handle = (directory / "instance.lock").open("a+b")
     (directory / "instance.lock").chmod(0o600)
-    try:
-        fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except BlockingIOError:
-        handle.close()
-        raise RuntimeError("A viewer already owns this account session.") from None
-    return handle
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return handle
+        except BlockingIOError:
+            if time.monotonic() >= deadline:
+                handle.close()
+                raise RuntimeError("A viewer already owns this account session.") from None
+            time.sleep(0.1)
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--instance-id")
+    parser.add_argument("--watch-stdin", action="store_true")
     parser.add_argument("--data-dir", type=Path,
                         default=Path(__file__).resolve().parents[1] / ".local")
     args = parser.parse_args()
@@ -260,12 +284,15 @@ def main():
     # Vendor diagnostics may include camera identities; keep them out of public logs.
     logging.getLogger("aionanit").disabled = True
     try:
-        handle = acquire_instance_lock(args.data_dir)
+        # A just-crashed viewer may still be closing its camera and FFmpeg.
+        handle = acquire_instance_lock(args.data_dir, timeout=15 if args.watch_stdin else 0)
     except RuntimeError as error:
         raise SystemExit(str(error)) from None
     with handle:
-        web.run_app(create_app(args.data_dir / "state", args.data_dir / "media", instance_id=args.instance_id),
-                    host="127.0.0.1", port=args.port, access_log=None,
+        app = create_app(args.data_dir / "state", args.data_dir / "media", instance_id=args.instance_id)
+        if args.watch_stdin:
+            app.cleanup_ctx.insert(0, watch_parent)
+        web.run_app(app, host="127.0.0.1", port=args.port, access_log=None,
                     print=lambda _: None, shutdown_timeout=5)
 
 

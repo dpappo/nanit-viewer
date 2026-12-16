@@ -43,7 +43,6 @@ private struct FloatingFeed: View {
     @State private var hovering = false
     @State private var interaction = Date()
     @State private var showControls = true
-    @State private var paused = false
 
     var body: some View {
         FloatingSurface(player: model.player, framing: $framing, hovering: $hovering, interaction: $interaction)
@@ -66,15 +65,14 @@ private struct FloatingFeed: View {
             }
             .overlay(alignment: .bottom) {
                 HStack(spacing: 10) {
-                    Button(paused ? "Play" : "Pause", systemImage: paused ? "play.fill" : "pause.fill") {
-                        if paused { model.player.play() } else { model.player.pause() }
-                    }
+                    Button(model.paused ? "Play" : "Pause", systemImage: model.paused ? "play.fill" : "pause.fill",
+                           action: model.togglePlayback)
                     ZoomControls(framing: $framing).tint(.white)
                 }
                 .padding(.horizontal, 14).frame(maxWidth: 320, minHeight: 36)
                 .background(.black.opacity(0.68), in: Capsule())
                 .padding(10)
-                .opacity(hovering || showControls || paused ? 1 : 0)
+                .opacity(hovering || showControls || model.paused ? 1 : 0)
             }
             .labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(.white)
             .font(.system(size: 14, weight: .semibold))
@@ -86,7 +84,6 @@ private struct FloatingFeed: View {
                 try? await Task.sleep(for: .seconds(3))
                 if !Task.isCancelled { showControls = false }
             }
-            .onReceive(model.player.publisher(for: \.rate)) { paused = $0 == 0 }
             .onChange(of: framing) { _, value in
                 interaction = Date()
                 FramingPreference.pip.save(value)

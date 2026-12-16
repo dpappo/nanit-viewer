@@ -12,6 +12,8 @@ import Combine
     @Published var selectedCamera: String?
     @Published var mode = "auto"
     @Published var muted = true
+    @Published var volume: Float = 1 { didSet { player.volume = volume } }
+    @Published private(set) var paused = false
     @Published var quality = ""
     let player = AVPlayer()
     private let baseURL = URL(string:"http://127.0.0.1:8765")!
@@ -22,6 +24,9 @@ import Combine
     private var playerGeneration: Int?
     private var observations = Set<AnyCancellable>()
     private var terminating = false
+    private var sleeping = false
+    private var sleepCycle = 0
+    private var resumeCamera: String?
 
     init(instanceId:String = UUID().uuidString, configuration:URLSessionConfiguration = .ephemeral) {
         self.instanceId = instanceId
@@ -32,6 +37,7 @@ import Combine
     }
 
     var camera: CameraInfo? { status.cameras.first { $0.uid == selectedCamera } }
+    var canRetryService: Bool { service?.isRunning != true && !terminating }
     var error: String {
         [actionError, status.stream.error, status.error, pollingError].first { !$0.isEmpty } ?? ""
     }
@@ -41,10 +47,11 @@ import Combine
     }
 
     func startService() {
-        guard service?.isRunning != true, !terminating else { return }
+        guard canRetryService else { return }
         serviceError = ""
         let process = Process()
-        process.arguments = ["-m","nanit_viewer.app","--port","8765","--instance-id",instanceId]
+        process.arguments = ["-m","nanit_viewer.app","--port","8765","--instance-id",instanceId,"--watch-stdin"]
+        process.standardInput = Pipe()
         var environment = ProcessInfo.processInfo.environment
         if let runtime = Bundle.main.resourceURL?.appendingPathComponent("runtime"),
            FileManager.default.isExecutableFile(atPath:runtime.appendingPathComponent("bin/python3").path) {
@@ -68,12 +75,15 @@ import Combine
         process.environment = environment
         process.standardOutput = FileHandle.nullDevice
         process.standardError = FileHandle.nullDevice
-        process.terminationHandler = { [weak self] _ in
+        process.terminationHandler = { [weak self] finished in
             Task { @MainActor in
-                guard let self = self, !self.terminating else { return }
+                guard let self = self, self.service === finished, !self.terminating else { return }
+                self.polling?.cancel()
+                self.service = nil
+                self.resumeCamera = nil
                 self.serviceReady = false
-                self.player.pause()
-                self.serviceError = "The local viewer service stopped. Close other viewers and open this app again."
+                self.clearPlayback()
+                self.serviceError = "The local viewer service stopped. Close any other viewers and try again."
             }
         }
         do { try process.run(); service = process }
@@ -118,13 +128,17 @@ import Combine
         while !Task.isCancelled && serviceReady {
             try? await Task.sleep(for:.seconds(1))
             if Task.isCancelled { return }
+            if sleeping { continue }
             try? await refresh()
         }
     }
 
     func refresh() async throws {
+        let cycle = sleepCycle
         do {
             let data = try await request("status")
+            // An in-flight response from before sleep cannot authorize a wake reconnect.
+            guard cycle == sleepCycle else { return }
             let next = try JSONDecoder().decode(ViewerStatus.self,from:data)
             guard next.instance_id == instanceId else { throw ViewerAPIError(message:"Another viewer owns this connection.") }
             apply(next)
@@ -134,34 +148,65 @@ import Combine
         }
     }
 
+    func systemWillSleep() {
+        guard !sleeping else { return }
+        sleeping = true
+        sleepCycle += 1
+        if serviceReady && status.authenticated && status.stream.active && !busy {
+            resumeCamera = selectedCamera
+        }
+        clearPlayback()
+    }
+
+    func systemDidWake() {
+        // Wait for a fresh status from our own helper before restarting the stream.
+        sleeping = false
+    }
+
+    private func clearPlayback() {
+        observations.removeAll()
+        player.pause()
+        player.replaceCurrentItem(with: nil)
+        playerGeneration = nil
+        quality = ""
+    }
+
     private func apply(_ next:ViewerStatus) {
+        guard !terminating, !Task.isCancelled else { return }
         pollingError = ""
         status = next
         if !next.cameras.contains(where:{$0.uid == selectedCamera}) { selectedCamera = next.cameras.first?.uid }
+        guard !sleeping else { return }
+        if let resume = resumeCamera {
+            resumeCamera = nil
+            if next.authenticated, resume == selectedCamera, next.stream.active || next.stream.state == "error", !busy {
+                startStream(camera: resume)
+                return
+            }
+        }
         if let url = playbackURL(for:next.stream,baseURL:baseURL) {
             if playerGeneration != next.stream.generation {
                 observations.removeAll()
                 playerGeneration = next.stream.generation
                 let item = AVPlayerItem(url:url)
                 item.preferredForwardBufferDuration = 2
-                item.publisher(for:\.presentationSize).receive(on:DispatchQueue.main).sink { [weak self] size in
-                    if size.height > 0 { self?.quality = "\(Int(size.height))p" }
+                item.publisher(for:\.presentationSize).receive(on:DispatchQueue.main).sink { [weak self, weak item] size in
+                    guard let item, self?.player.currentItem === item else { return }
+                    if size.height > 0, let height = Int(exactly: size.height.rounded()) {
+                        self?.quality = "\(height)p"
+                    }
                 }.store(in:&observations)
                 item.publisher(for:\.status).receive(on:DispatchQueue.main).sink { [weak self, weak item] state in
-                    if state == .failed, item != nil {
+                    if state == .failed, let item, self?.player.currentItem === item {
                         self?.actionError = "Video playback was interrupted. Choose Reconnect to try again."
                     }
                 }.store(in:&observations)
                 player.replaceCurrentItem(with:item)
                 player.isMuted = muted
-                player.play()
+                if !paused { player.play() }
             }
         } else if playerGeneration != nil {
-            player.pause()
-            player.replaceCurrentItem(with:nil)
-            playerGeneration = nil
-            observations.removeAll()
-            quality = ""
+            clearPlayback()
         }
     }
 
@@ -184,26 +229,37 @@ import Combine
         perform { _ = try await self.request("login",body:["mfa_code":code]) }
     }
     func logout() {
+        resumeCamera = nil
         player.pause()
         perform { _ = try await self.request("logout",body:[:]) }
     }
     func start() {
         guard let selected = selectedCamera else { return }
-        perform { _ = try await self.request("start",body:["camera_uid":selected,"mode":self.mode]) }
+        resumeCamera = nil
+        paused = false
+        startStream(camera: selected)
+    }
+    private func startStream(camera: String) {
+        perform { _ = try await self.request("start",body:["camera_uid":camera,"mode":self.mode]) }
     }
     func stop() {
+        resumeCamera = nil
+        paused = false
         player.pause()
         perform { _ = try await self.request("stop",body:[:]) }
     }
     func selectionChanged() { if status.stream.active { start() } }
     func toggleMute() { muted.toggle(); player.isMuted = muted }
+    func togglePlayback() {
+        paused.toggle()
+        if paused { player.pause() } else { player.play() }
+    }
 
     func shutdown(completion:@escaping () -> Void) {
         terminating = true
         serviceReady = false
         polling?.cancel()
-        player.pause()
-        player.replaceCurrentItem(with:nil)
+        clearPlayback()
         guard let process = service, process.isRunning else { completion(); return }
         process.terminate()
         Task {

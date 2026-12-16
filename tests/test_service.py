@@ -1,5 +1,8 @@
 import json
 import stat
+import subprocess
+import sys
+import time
 
 import pytest
 
@@ -54,6 +57,29 @@ def test_another_service_cannot_open_same_account_store(tmp_path):
         first.close()
     second = acquire_instance_lock(tmp_path)
     second.close()
+
+
+def test_native_helper_releases_lock_if_viewer_disappears(tmp_path):
+    # Closing the app's end of the pipe also happens on a crash, without a quit request.
+    with subprocess.Popen(
+        [sys.executable, "-m", "nanit_viewer.app", "--data-dir", str(tmp_path),
+         "--port", "0", "--instance-id", "test-viewer", "--watch-stdin"],
+        stdin=subprocess.PIPE,
+    ) as helper:
+        try:
+            deadline = time.monotonic() + 5
+            while not (tmp_path / "instance.lock").exists():
+                assert helper.poll() is None and time.monotonic() < deadline
+                time.sleep(0.05)
+            with pytest.raises(RuntimeError):
+                acquire_instance_lock(tmp_path)
+            helper.stdin.close()
+            assert helper.wait(timeout=5) == 0
+            with acquire_instance_lock(tmp_path):
+                pass
+        finally:
+            if helper.poll() is None:
+                helper.terminate()
 
 
 async def test_native_readiness_identifies_exact_launched_service(aiohttp_client, tmp_path):

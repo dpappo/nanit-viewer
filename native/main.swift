@@ -6,8 +6,13 @@ import AppKit
     func applicationDidFinishLaunching(_ notification:Notification) {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps:true)
+        let center = NSWorkspace.shared.notificationCenter
+        center.addObserver(self, selector: #selector(willSleep), name: NSWorkspace.willSleepNotification, object: nil)
+        center.addObserver(self, selector: #selector(didWake), name: NSWorkspace.didWakeNotification, object: nil)
         model.startService()
     }
+    @objc private func willSleep(_ note: Notification) { model.systemWillSleep() }
+    @objc private func didWake(_ note: Notification) { model.systemDidWake() }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender:NSApplication)->Bool { true }
     func applicationShouldTerminate(_ sender:NSApplication)->NSApplication.TerminateReply {
         model.shutdown { DispatchQueue.main.async { NSApp.reply(toApplicationShouldTerminate:true) } }

@@ -1,6 +1,6 @@
 [project]
 name = "nanit-viewer"
-version = "0.1.0"
+version = "0.1.1"
 description = "A personal local Nanit camera viewer for macOS"
 license = "MIT"
 requires-python = ">=3.12"
